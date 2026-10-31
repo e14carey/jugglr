@@ -5,13 +5,14 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 enum class Mode(val label: String) {
+    INBOX("Inbox"),
     NOW("Now"),
     WAITING("Waiting On"),
     SOMEDAY("Someday"),
     DONE("Done");
 
     companion object {
-        val active = listOf(NOW, WAITING, SOMEDAY)
+        val active = listOf(INBOX, NOW, WAITING, SOMEDAY)
     }
 }
 

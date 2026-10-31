@@ -117,7 +117,7 @@ class VoiceSession(
             _state.value = VoiceState.Error("Didn't catch that")
             return
         }
-        val command = parser.parse(text, preferredMode())
+        val command = parser.parse(text)
         if (command is Command.Unknown) {
             _state.value = VoiceState.Unrecognized(text)
             return

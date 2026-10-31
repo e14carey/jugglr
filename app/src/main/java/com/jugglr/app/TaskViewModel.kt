@@ -83,8 +83,7 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun newTask() {
-        val mode = ui.value.tab.takeIf { it != Mode.DONE } ?: Mode.NOW
-        ui.value = ui.value.copy(editing = Task(title = "", mode = mode))
+        ui.value = ui.value.copy(editing = Task(title = "", mode = Mode.INBOX))
     }
 
     fun edit(task: Task) { ui.value = ui.value.copy(editing = task) }

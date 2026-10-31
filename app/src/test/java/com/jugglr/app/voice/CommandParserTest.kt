@@ -12,7 +12,7 @@ class CommandParserTest {
     private val now = ZonedDateTime.of(2026, 10, 24, 10, 30, 0, 0, ZoneId.of("UTC"))
     private val parser = CommandParser { now }
 
-    private fun parse(text: String, mode: Mode = Mode.NOW) = parser.parse(text, mode)
+    private fun parse(text: String) = parser.parse(text)
 
     @Test fun addsByModePrefix() {
         assertEquals(Command.Add("Make breakfast", Mode.NOW), parse("now make breakfast"))
@@ -20,6 +20,7 @@ class CommandParserTest {
         assertEquals(Command.Add("Learn piano", Mode.SOMEDAY), parse("someday learn piano"))
         assertEquals(Command.Add("Learn piano", Mode.SOMEDAY), parse("some day learn piano"))
         assertEquals(Command.Add("The plumber's quote", Mode.WAITING), parse("waiting on the plumber's quote"))
+        assertEquals(Command.Add("Call bob", Mode.INBOX), parse("inbox call bob"))
     }
 
     @Test fun modePrefixWinsOverCommandWords() {
@@ -29,16 +30,17 @@ class CommandParserTest {
     @Test fun addWithDuration() {
         assertEquals(Command.Add("Make breakfast", Mode.NOW, 20), parse("now make breakfast for twenty minutes"))
         assertEquals(Command.Add("Taxes", Mode.SOMEDAY, 90), parse("someday taxes for an hour and a half"))
-        assertEquals(Command.Add("Call bob", Mode.NOW, 15), parse("add call bob for 15 minutes"))
+        assertEquals(Command.Add("Call bob", Mode.INBOX, 15), parse("add call bob for 15 minutes"))
     }
 
     @Test fun addToNamedMode() {
         assertEquals(Command.Add("Fix the fence", Mode.SOMEDAY), parse("add fix the fence to someday"))
         assertEquals(Command.Add("Tax refund", Mode.WAITING), parse("add tax refund to waiting"))
+        assertEquals(Command.Add("Fix fence", Mode.INBOX), parse("add fix fence to inbox"))
     }
 
-    @Test fun plainAddUsesCurrentTab() {
-        assertEquals(Command.Add("Water plants", Mode.WAITING), parse("add water plants", Mode.WAITING))
+    @Test fun plainAddGoesToInbox() {
+        assertEquals(Command.Add("Water plants", Mode.INBOX), parse("add water plants"))
     }
 
     @Test fun moves() {
@@ -48,6 +50,7 @@ class CommandParserTest {
         assertEquals(Command.Move("taxes", Mode.SOMEDAY), parse("put taxes in someday"))
         assertEquals(Command.Move("taxes", Mode.WAITING), parse("move taxes to waiting on"))
         assertEquals(Command.Move("taxes", Mode.DONE), parse("move taxes to done"))
+        assertEquals(Command.Move("taxes", Mode.INBOX), parse("move taxes to inbox"))
     }
 
     @Test fun reorders() {

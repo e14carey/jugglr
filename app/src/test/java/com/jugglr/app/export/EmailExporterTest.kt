@@ -18,12 +18,16 @@ class EmailExporterTest {
             Task(id = 1, title = "Make breakfast", mode = Mode.NOW, sortOrder = 2, timeLimitMinutes = 15,
                 dueAt = ms(27, 9), reminderAt = ms(27, 9), notes = "eggs\ntoast"),
             Task(id = 2, title = "Stretch", mode = Mode.NOW, sortOrder = 1),
+            Task(id = 5, title = "Call the dentist", mode = Mode.INBOX),
             Task(id = 3, title = "Passport renewal", mode = Mode.WAITING, waitingSince = ms(20, 8)),
             Task(id = 4, title = "Make coffee", mode = Mode.DONE, timeLimitMinutes = 10,
                 totalSpentMs = 12 * 60_000, completedAt = ms(25, 8)),
         )
         val expected = """
             Jugglr lists — 2026-10-25 17:30
+
+            INBOX (1)
+              1. Call the dentist
 
             NOW (2)
               1. Stretch

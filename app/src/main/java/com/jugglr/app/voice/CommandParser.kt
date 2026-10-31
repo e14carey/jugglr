@@ -52,9 +52,9 @@ fun minutesLabel(minutes: Int): String = when {
  */
 class CommandParser(private val now: () -> ZonedDateTime = { ZonedDateTime.now() }) {
 
-    private val modeWords = "now|waiting on|waiting for|waiting|wait|some day|someday|later|done|finished"
+    private val modeWords = "inbox|now|waiting on|waiting for|waiting|wait|some day|someday|later|done|finished"
 
-    fun parse(text: String, defaultMode: Mode = Mode.NOW): Command {
+    fun parse(text: String): Command {
         val s = Spoken.normalize(text)
         if (s.isEmpty()) return Command.Unknown(text)
 
@@ -62,8 +62,8 @@ class CommandParser(private val now: () -> ZonedDateTime = { ZonedDateTime.now()
             return Command.Export
         }
 
-        // "now make breakfast", "someday learn piano", "waiting on the plumber"
-        Regex("^(now|waiting on|waiting for|waiting|some day|someday)( list)? (.+)$").matchEntire(s)?.let { m ->
+        // "now make breakfast", "someday learn piano", "waiting on the plumber", "inbox call bob"
+        Regex("^(inbox|now|waiting on|waiting for|waiting|some day|someday)( list)? (.+)$").matchEntire(s)?.let { m ->
             val mode = modeOf(m.groupValues[1])
             // "waiting on" keeps the person/thing as the title: "waiting on bob" -> "bob"
             return addCommand(m.groupValues[3], mode)
@@ -127,7 +127,8 @@ class CommandParser(private val now: () -> ZonedDateTime = { ZonedDateTime.now()
         }
 
         Regex("^(add|new task|create|new) (.+)$").matchEntire(s)?.let { m ->
-            return addCommand(m.groupValues[2], defaultMode)
+            // No list named: new tasks land in the Inbox.
+            return addCommand(m.groupValues[2], Mode.INBOX)
         }
 
         // "set laundry to forty minutes", "laundry takes an hour", "give taxes two hours"
@@ -146,6 +147,7 @@ class CommandParser(private val now: () -> ZonedDateTime = { ZonedDateTime.now()
     }
 
     private fun modeOf(word: String): Mode = when (word) {
+        "inbox" -> Mode.INBOX
         "now" -> Mode.NOW
         "waiting on", "waiting for", "waiting", "wait" -> Mode.WAITING
         "some day", "someday", "later" -> Mode.SOMEDAY

@@ -48,7 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -128,7 +128,7 @@ fun TaskListScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            PrimaryTabRow(selectedTabIndex = Mode.entries.indexOf(tab)) {
+            PrimaryScrollableTabRow(selectedTabIndex = Mode.entries.indexOf(tab), edgePadding = 0.dp) {
                 Mode.entries.forEach { mode ->
                     val count = tasks[mode].orEmpty().size
                     Tab(
@@ -186,12 +186,14 @@ private fun TaskList(mode: Mode, tasks: List<Task>, actions: ListActions) {
 }
 
 private fun Mode.previous(): Mode? = when (this) {
+    Mode.NOW -> Mode.INBOX
     Mode.WAITING -> Mode.NOW
     Mode.SOMEDAY -> Mode.WAITING
     else -> null
 }
 
 private fun Mode.next(): Mode? = when (this) {
+    Mode.INBOX -> Mode.NOW
     Mode.NOW -> Mode.WAITING
     Mode.WAITING -> Mode.SOMEDAY
     else -> null
@@ -367,6 +369,7 @@ private fun RowMenu(task: Task, actions: ListActions) {
 @Composable
 private fun EmptyState(mode: Mode) {
     val (title, hint) = when (mode) {
+        Mode.INBOX -> "Inbox is empty" to "New tasks land here until you sort them.\nTry the mic: “Add call the dentist”"
         Mode.NOW -> "Nothing to do right now" to "Things that take under an hour.\nTry the mic: “Now: make breakfast for twenty minutes”"
         Mode.WAITING -> "Not waiting on anything" to "Tasks blocked on someone else.\nTry: “Waiting on the plumber's quote”"
         Mode.SOMEDAY -> "No someday projects" to "Longer-term projects and ideas.\nTry: “Someday learn to juggle”"

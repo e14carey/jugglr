@@ -1,13 +1,14 @@
 # Jugglr
 
-Jugglr is a personal, fully offline task juggler for Android 17 (GrapheneOS). Tasks live in three lists and move between them freely:
+Jugglr is a personal, fully offline task juggler for Android 17 (GrapheneOS). Tasks live in four lists and move between them freely:
 
+- **Inbox**: where new tasks land until you sort them.
 - **Now**: things you can do in under an hour.
 - **Waiting On**: blocked on something external. It shows how long you've been waiting.
 - **Someday**: longer-term projects and ideas.
 - **Done**: checked-off tasks with the time you spent on them. Clear them by hand.
 
-Tasks can have a time limit with a Start/Pause countdown timer, a due date with an optional reminder, an alarm, notes, and a manual order (drag the handle). Swipe a task left or right to move it to the neighbouring list. The envelope button emails all four lists through your mail app.
+Tasks can have a time limit with a Start/Pause countdown timer, a due date with an optional reminder, an alarm, notes, and a manual order (drag the handle). Swipe a task left or right to move it to the neighbouring list. The envelope button emails all five lists through your mail app.
 
 Speech recognition runs on the phone with [Vosk](https://alphacephei.com/vosk/) and its small English model, which is bundled in the APK. The app has **no INTERNET permission**, and nothing leaves the phone except an email you choose to send.
 
@@ -19,8 +20,9 @@ Tap the mic (in the app or on the home-screen widget) and speak. Jugglr listens 
 |---|---|
 | “Now make breakfast for twenty minutes” | Add to Now, with a 20 min limit |
 | “Waiting on the plumber's quote” · “Someday learn piano” | Add to Waiting On / Someday |
-| “Add fix the fence to someday” · “Add call bob” | Add to a named list, or to the current tab |
-| “Move breakfast to waiting” · “Move taxes to now” | Move between lists |
+| “Add call bob” · “Inbox call the dentist” | Add to Inbox |
+| “Add fix the fence to someday” | Add to a named list |
+| “Move breakfast to waiting” · “Move taxes to inbox” | Move between lists |
 | “Move laundry to the top” | Reorder |
 | “Start breakfast” · “Pause” · “Stop timer” | Timer |
 | “Done breakfast” · “Mark laundry as done” | Complete |
@@ -39,7 +41,7 @@ Task names are fuzzy-matched, so “breakfast” finds “Make breakfast”. If 
 
 ## Alarms
 
-Any task in Now, Waiting On or Someday can have an alarm. Set it with **Alarm → Set** in the task editor, or by voice. It is separate from the due date. A reminder is a single notification; an alarm keeps ringing until you stop it. It plays your phone's alarm sound on the alarm volume, vibrates, and shows a full-screen Snooze / Dismiss page over the lock screen. If the phone is in use, it shows a heads-up notification with the same buttons instead. Snooze rings again in 10 minutes, and Dismiss clears the alarm. An alarm that nobody answers stops after 10 minutes. Completing or deleting the task cancels its alarm. Alarms appear in the status bar like clock alarms and survive a restart.
+Any task in Inbox, Now, Waiting On or Someday can have an alarm. Set it with **Alarm → Set** in the task editor, or by voice. It is separate from the due date. A reminder is a single notification; an alarm keeps ringing until you stop it. It plays your phone's alarm sound on the alarm volume, vibrates, and shows a full-screen Snooze / Dismiss page over the lock screen. If the phone is in use, it shows a heads-up notification with the same buttons instead. Snooze rings again in 10 minutes, and Dismiss clears the alarm. An alarm that nobody answers stops after 10 minutes. Completing or deleting the task cancels its alarm. Alarms appear in the status bar like clock alarms and survive a restart.
 
 ## Requirements
 
