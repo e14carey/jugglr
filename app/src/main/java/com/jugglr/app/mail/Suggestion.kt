@@ -29,26 +29,24 @@ data class Suggestion(
     val sourceRef: String get() = "gmail:$threadId"
 
     /**
-     * The task Jugglr adds when the suggestion is accepted: the suggested action as the title (or the
-     * subject), the summary and sender in the notes, and the due date at [dueTime] that day.
+     * The task Jugglr adds when the suggestion is accepted: the whole summary as the title (the model's
+     * action is often a single word like "book"), with the suggested action, sender, subject and a Gmail
+     * link in the notes, and the due date at [dueTime] that day.
      */
     fun toDraft(zone: ZoneId = ZoneId.systemDefault(), dueTime: LocalTime = LocalTime.of(9, 0)): MailTaskDraft {
-        val title = action?.trim()?.ifEmpty { null } ?: subject.trim().ifEmpty { "Email from $sender" }
+        val title = summary.trim().ifEmpty { null } ?: subject.trim().ifEmpty { "Email from $sender" }
         val notes = buildString {
-            append(summary.trim())
-            append("\n\nFrom: ")
+            action?.trim()?.ifEmpty { null }?.let { append("Action: ").append(it).append("\n") }
+            append("From: ")
             append(if (fromName.isBlank()) fromAddr else "$fromName <$fromAddr>")
-            if (subject.isNotBlank() && title != subject.trim()) append("\nSubject: ").append(subject.trim())
+            if (subject.isNotBlank()) append("\nSubject: ").append(subject.trim())
             append("\n").append(gmailUrl)
         }
         val dueAt = due?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             ?.atTime(dueTime)?.atZone(zone)?.toInstant()?.toEpochMilli()
-        return MailTaskDraft(title.take(MAX_TITLE), notes, dueAt, sourceRef)
+        return MailTaskDraft(title, notes, dueAt, sourceRef)
     }
 
-    private companion object {
-        const val MAX_TITLE = 120
-    }
 }
 
 /** What [com.jugglr.app.data.TaskRepository.addFromMail] needs to create the task. */

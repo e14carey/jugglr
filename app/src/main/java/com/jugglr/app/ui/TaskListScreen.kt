@@ -289,7 +289,8 @@ private fun TaskRow(task: Task, actions: ListActions, dragging: Boolean, handle:
                 task.title,
                 style = MaterialTheme.typography.bodyLarge,
                 textDecoration = if (done) TextDecoration.LineThrough else null,
-                maxLines = 2,
+                // Tasks from mail are titled with the whole email summary (up to 240 characters): show all of it.
+                maxLines = if (task.sourceRef != null) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
             )
             val chips = rowChips(task, now)

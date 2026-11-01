@@ -1,6 +1,7 @@
 package com.jugglr.app.data
 
 import com.jugglr.app.mail.MailTaskDraft
+import com.jugglr.app.mail.MailTitleFix
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,6 +70,14 @@ class TaskRepository(
     suspend fun addFromMail(draft: MailTaskDraft): Pair<Task, UndoToken>? {
         if (dao.bySourceRef(draft.sourceRef) != null) return null
         return add(draft.title, Mode.INBOX, notes = draft.notes, dueAt = draft.dueAt, sourceRef = draft.sourceRef)
+    }
+
+    /** One-off: retitles tasks added from mail with their summary (see [MailTitleFix]). Returns how many changed. */
+    suspend fun retitleMailTasks(): Int = lock.withLock {
+        val before = dao.all().filter { it.sourceRef != null }
+        val changed = before.mapNotNull { t -> MailTitleFix.retitle(t.title, t.notes)?.let { (title, notes) -> t.copy(title = title, notes = notes) } }
+        if (changed.isNotEmpty()) commit(before.filter { b -> changed.any { it.id == b.id } }, changed)
+        changed.size
     }
 
     /** Saves an edited task, applying mode bookkeeping if the mode changed. */

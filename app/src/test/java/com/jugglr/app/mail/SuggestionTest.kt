@@ -1,7 +1,6 @@
 package com.jugglr.app.mail
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,30 +17,31 @@ class SuggestionTest {
             summary = "The Year 3 trip is on 12 November; consent and £8 are due by 5 November.", action = action, due = due,
         )
 
-    @Test fun actionBecomesTitleAndDueIsNineThatMorning() {
+    @Test fun summaryBecomesTitleAndDueIsNineThatMorning() {
         val d = suggestion().toDraft(zone)
-        assertEquals("Sign the trip form and pay £8", d.title)
+        assertEquals("The Year 3 trip is on 12 November; consent and £8 are due by 5 November.", d.title)
         assertEquals(ZonedDateTime.of(2026, 11, 5, 9, 0, 0, 0, zone).toInstant().toEpochMilli(), d.dueAt)
         assertEquals("gmail:t42", d.sourceRef)
     }
 
-    @Test fun notesHaveSummarySenderSubjectAndLink() {
+    @Test fun notesHaveActionSenderSubjectAndLink() {
         val notes = suggestion().toDraft(zone).notes
-        assertTrue(notes.startsWith("The Year 3 trip is on 12 November"))
+        assertTrue(notes.startsWith("Action: Sign the trip form and pay £8\n"))
         assertTrue(notes.contains("From: St Mary's Primary <office@stmarys.example>"))
         assertTrue(notes.contains("Subject: Year 3 trip"))
         assertTrue(notes.endsWith("https://mail.google.com/mail/u/0/#all/t42"))
     }
 
-    @Test fun withoutActionTheSubjectIsTheTitle() {
+    @Test fun withoutActionNotesStartWithSender() {
         val d = suggestion(action = null, due = null).toDraft(zone)
-        assertEquals("Year 3 trip", d.title)
+        assertTrue(d.notes.startsWith("From: "))
         assertNull(d.dueAt)
-        assertFalse("subject isn't repeated in the notes", d.notes.contains("Subject:"))
     }
 
-    @Test fun blankActionAndSubjectFallBackToSender() {
-        assertEquals("Email from St Mary's Primary", suggestion(action = " ", subject = "").toDraft(zone).title)
+    @Test fun blankSummaryFallsBackToSubjectThenSender() {
+        val blank = suggestion().copy(summary = " ")
+        assertEquals("Year 3 trip", blank.toDraft(zone).title)
+        assertEquals("Email from St Mary's Primary", blank.copy(subject = "").toDraft(zone).title)
     }
 
     @Test fun badDateIsIgnored() {

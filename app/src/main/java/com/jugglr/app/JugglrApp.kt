@@ -26,6 +26,13 @@ class JugglrApp : Application() {
         super.onCreate()
         graph = AppGraph(this)
         graph.timer.createChannels()
+        // One-off (November 2026): tasks added from mail get their summary as the title.
+        if (!graph.settings.mailTitlesFixed) {
+            CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+                graph.repository.retitleMailTasks()
+                graph.settings.mailTitlesFixed = true
+            }
+        }
     }
 }
 
@@ -52,6 +59,10 @@ class AppGraph(context: Context) {
 
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("jugglr", Context.MODE_PRIVATE)
+
+    var mailTitlesFixed: Boolean
+        get() = prefs.getBoolean("mail_titles_fixed", false)
+        set(value) = prefs.edit().putBoolean("mail_titles_fixed", value).apply()
 
     var exportRecipient: String
         get() = prefs.getString("export_recipient", "").orEmpty()
