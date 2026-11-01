@@ -71,6 +71,7 @@ On the emulator the microphone is your computer's (`-allow-host-audio`).
    keyAlias=jugglr
    keyPassword=…
    ```
+   Debug builds use this key too when the file exists, so Jugglr can hold llmr's signature permission during development (see **Email suggestions**).
 3. `./gradlew :app:assembleRelease` builds `app/build/outputs/apk/release/app-release.apk`: R8-shrunk, arm64 only, about 66 MB, most of which is the voice model. Without `keystore.properties` the release APK is signed with the debug key.
 4. Install it with `~/android-sdk/platform-tools/adb -s <serial> install -r app/build/outputs/apk/release/app-release.apk`, or copy it to the phone and open it from Files. Keep using the same key so updates install in place.
 
@@ -85,6 +86,18 @@ Jugglr asks for each permission when you first use the feature that needs it:
 - **Exact alarms** (`USE_EXACT_ALARM`): granted at install. Used for time's-up, reminder and task alarms.
 - **Foreground service (media playback)** and **full-screen intent**: granted at install. Used to ring a task alarm and show it over the lock screen.
 - **Boot**: puts reminders and the running timer back after a restart or app update.
+- **llmr summaries** (`com.llmr.permission.READ_SUMMARIES`): granted at install, but only if llmr is installed and signed with the same key.
+
+## Email suggestions (llmr)
+
+[llmr](../llmr) is a separate app that reads Gmail on the phone and summarises the important emails with an on-device model. When it's installed, Jugglr shows a **From mail (N)** strip at the top of the Inbox:
+
+- **Add** creates an Inbox task: the suggested action (or the subject) as the title, the summary, sender and a Gmail link in the notes, and the due date at 9:00 if the email gives one. Undo removes the task.
+- **Dismiss** hides the suggestion for good. **Open in Gmail** hands the link to the Gmail app or browser.
+- A task added from mail remembers its thread (`sourceRef`), so the same thread isn't added twice.
+- When llmr finishes a batch it sends Jugglr a broadcast, and Jugglr posts one quiet notification ("2 important emails to review").
+
+Jugglr still has no INTERNET permission: it reads llmr's ContentProvider on the phone. Both apps must be signed with the same key (`keystore.properties`), because llmr's permission is signature level. If llmr isn't installed, or is signed with another key, the strip simply doesn't appear.
 
 ## Layout
 
@@ -97,6 +110,8 @@ app/src/main/java/com/jugglr/app/
   reminder/  ReminderScheduler, ReminderReceiver, BootReceiver
   alarm/     AlarmScheduler, AlarmService (rings), AlarmActivity (full-screen Snooze/Dismiss)
   export/    EmailExporter (plain-text summary + mail intent)
+  mail/      MailContract (copy of llmr's), Suggestion (→ task draft), MailSuggestions (provider client),
+             NewSummariesReceiver (llmr's broadcast → notification)
   widget/    Glance home-screen widget
   ui/        Compose screens
 ```

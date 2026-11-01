@@ -8,6 +8,7 @@ import com.jugglr.app.data.JugglrDb
 import com.jugglr.app.data.Task
 import com.jugglr.app.data.TaskEffects
 import com.jugglr.app.data.TaskRepository
+import com.jugglr.app.mail.MailSuggestions
 import com.jugglr.app.reminder.ReminderScheduler
 import com.jugglr.app.timer.TimerController
 import com.jugglr.app.voice.VoskEngine
@@ -35,6 +36,7 @@ class AppGraph(context: Context) {
     val alarms = AlarmScheduler(context, timer)
     val voice by lazy { VoskEngine(context) }
     val settings = Settings(context)
+    val mail = MailSuggestions(context)
     val repository = TaskRepository(
         JugglrDb.build(context).taskDao(),
         object : TaskEffects {

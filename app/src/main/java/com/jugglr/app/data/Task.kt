@@ -16,7 +16,7 @@ enum class Mode(val label: String) {
     }
 }
 
-@Entity(tableName = "tasks", indices = [Index("mode")])
+@Entity(tableName = "tasks", indices = [Index("mode"), Index("sourceRef")])
 data class Task(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -37,6 +37,8 @@ data class Task(
     val completedAt: Long? = null,
     // Mode before the last move, used to reopen a completed task where it came from.
     val previousMode: Mode? = null,
+    // Where the task came from outside Jugglr, e.g. "gmail:<threadId>" for an llmr suggestion; null otherwise.
+    val sourceRef: String? = null,
 ) {
     val isRunning: Boolean get() = timerStartedAt != null
 

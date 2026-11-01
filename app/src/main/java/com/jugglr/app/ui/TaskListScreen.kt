@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jugglr.app.data.Mode
 import com.jugglr.app.data.Task
+import com.jugglr.app.mail.Suggestion
 import com.jugglr.app.voice.minutesLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,6 +97,9 @@ interface ListActions {
     fun reorder(ids: List<Long>)
     fun delete(task: Task)
     fun clearDone()
+    fun addSuggestion(s: Suggestion)
+    fun dismissSuggestion(s: Suggestion)
+    fun openInGmail(s: Suggestion)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,6 +107,7 @@ interface ListActions {
 fun TaskListScreen(
     tab: Mode,
     tasks: Map<Mode, List<Task>>,
+    suggestions: List<Suggestion>,
     snackbar: SnackbarHostState,
     actions: ListActions,
 ) {
@@ -145,6 +150,9 @@ fun TaskListScreen(
                         },
                     )
                 }
+            }
+            if (tab == Mode.INBOX) {
+                MailStrip(suggestions, actions::addSuggestion, actions::dismissSuggestion, actions::openInGmail)
             }
             TaskList(tab, tasks[tab].orEmpty(), actions)
         }

@@ -1,5 +1,6 @@
 package com.jugglr.app.data
 
+import com.jugglr.app.mail.MailTaskDraft
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,6 +40,7 @@ class TaskRepository(
         dueAt: Long? = null,
         reminderAt: Long? = null,
         alarmAt: Long? = null,
+        sourceRef: String? = null,
     ): Pair<Task, UndoToken> = lock.withLock {
         val now = clock()
         val draft = Task(
@@ -53,10 +55,20 @@ class TaskRepository(
             waitingSince = if (mode == Mode.WAITING) now else null,
             createdAt = now,
             completedAt = if (mode == Mode.DONE) now else null,
+            sourceRef = sourceRef,
         )
         val task = draft.copy(id = dao.insert(draft))
         effects.afterChange(listOf(task), emptyList(), running())
         task to UndoToken(before = emptyList(), createdIds = listOf(task.id))
+    }
+
+    /**
+     * Adds an accepted llmr suggestion to the Inbox through [add], so undo, reminders and the widget
+     * behave as for any task. Returns null if a task from the same source already exists.
+     */
+    suspend fun addFromMail(draft: MailTaskDraft): Pair<Task, UndoToken>? {
+        if (dao.bySourceRef(draft.sourceRef) != null) return null
+        return add(draft.title, Mode.INBOX, notes = draft.notes, dueAt = draft.dueAt, sourceRef = draft.sourceRef)
     }
 
     /** Saves an edited task, applying mode bookkeeping if the mode changed. */

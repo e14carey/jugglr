@@ -1,5 +1,9 @@
 package com.jugglr.app
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import com.jugglr.app.mail.Suggestion
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -91,6 +95,7 @@ private fun JugglrApp(viewModel: TaskViewModel) {
     TaskListScreen(
         tab = state.tab,
         tasks = state.tasks,
+        suggestions = state.suggestions,
         snackbar = snackbar,
         actions = object : ListActions {
             override fun selectTab(mode: Mode) = viewModel.selectTab(mode)
@@ -112,6 +117,15 @@ private fun JugglrApp(viewModel: TaskViewModel) {
             override fun reorder(ids: List<Long>) = viewModel.reorder(ids)
             override fun delete(task: Task) = viewModel.delete(task)
             override fun clearDone() = viewModel.clearDone()
+            override fun addSuggestion(s: Suggestion) = viewModel.addSuggestion(s)
+            override fun dismissSuggestion(s: Suggestion) = viewModel.dismissSuggestion(s)
+            override fun openInGmail(s: Suggestion) {
+                // Hands the link to the Gmail app or a browser; Jugglr has no network access itself.
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.gmailUrl)))
+                } catch (_: ActivityNotFoundException) {
+                }
+            }
         },
     )
 

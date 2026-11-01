@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.jugglr.app.data.Mode
 import com.jugglr.app.data.Task
 import com.jugglr.app.data.UndoToken
+import com.jugglr.app.mail.Suggestion
 import com.jugglr.app.voice.VoiceSession
 import com.jugglr.app.voice.VoiceState
 import kotlinx.coroutines.channels.Channel
@@ -26,6 +27,8 @@ data class UiState(
     val editing: Task? = null,
     val voiceOpen: Boolean = false,
     val settingsOpen: Boolean = false,
+    /** Important email llmr summarised, offered above the Inbox. Empty when llmr isn't installed. */
+    val suggestions: List<Suggestion> = emptyList(),
 ) {
     fun list(mode: Mode): List<Task> = tasks[mode].orEmpty()
 }
@@ -42,11 +45,12 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     val messages = messageChannel.receiveAsFlow()
     val exportRequests = exportChannel.receiveAsFlow()
 
-    val state: StateFlow<UiState> = combine(ui, repo.observe()) { s, all ->
+    val state: StateFlow<UiState> = combine(ui, repo.observe(), graph.mail.observe()) { s, all, suggestions ->
         s.copy(
             tasks = all.groupBy { it.mode }.mapValues { (mode, list) ->
                 if (mode == Mode.DONE) list.sortedByDescending { it.completedAt ?: 0 } else list
             },
+            suggestions = suggestions,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
@@ -142,6 +146,21 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     fun clearDone() = act { UiMessage("Cleared done tasks", repo.clearDone()) }
 
     fun undo(token: UndoToken) = act { repo.undo(token); null }
+
+    /**
+     * Adds the suggestion to the Inbox and tells llmr it was accepted, so it isn't offered again.
+     * Undo removes the task; the suggestion stays handled in llmr.
+     */
+    fun addSuggestion(s: Suggestion) = act {
+        val added = repo.addFromMail(s.toDraft())
+        graph.mail.accept(s.messageId)
+        if (added == null) UiMessage("Already in Jugglr") else UiMessage("Added “${added.first.title}” to Inbox", added.second)
+    }
+
+    fun dismissSuggestion(s: Suggestion) = act {
+        graph.mail.dismiss(s.messageId)
+        UiMessage("Dismissed email from ${s.sender}")
+    }
 
     fun requestExport() {
         exportChannel.trySend(Unit)

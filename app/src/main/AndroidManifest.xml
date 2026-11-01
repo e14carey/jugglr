@@ -11,8 +11,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Email suggestions from llmr (a separate app that reads Gmail on the phone). Signature level:
+         granted only because both apps are signed with the same key. Jugglr itself stays offline. -->
+    <uses-permission android:name="com.llmr.permission.READ_SUMMARIES" />
 
     <queries>
+        <package android:name="com.llmr.app" />
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="mailto" />
@@ -66,6 +70,16 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Only a sender holding llmr's signature permission (llmr itself) can deliver this. -->
+        <receiver
+            android:name=".mail.NewSummariesReceiver"
+            android:exported="true"
+            android:permission="com.llmr.permission.READ_SUMMARIES">
+            <intent-filter>
+                <action android:name="com.llmr.action.NEW_SUMMARIES" />
             </intent-filter>
         </receiver>
 

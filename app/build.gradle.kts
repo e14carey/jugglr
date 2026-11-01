@@ -36,6 +36,8 @@ android {
         debug {
             // arm64 for the Pixel, x86_64 for the Pixel8_API_37 emulator.
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+            // Same key as llmr, so Jugglr can hold llmr's signature permission while developing too.
+            releaseSigning?.let { signingConfig = it }
         }
         release {
             // The phone only needs arm64; pass -Pjugglr.releaseAbis=arm64-v8a,x86_64 to try a release build on the emulator.

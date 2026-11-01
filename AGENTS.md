@@ -56,3 +56,5 @@ Start a named device with `/home/liam/android-sdk/emulator/emulator -avd AVD_NAM
 - All task changes go through `TaskRepository` so undo, timer notifications, reminder alarms and the widget stay in sync.
 - New voice phrasings belong in `CommandParser` with a case in `CommandParserTest`.
 - Room schemas are exported to `app/schemas/`; bump the DB version and add a migration when changing `Task`.
+- Email suggestions come only from llmr's ContentProvider (`mail/`). `MailContract` mirrors llmr's `SummaryContract`: change both together. Mapping changes go in `Suggestion.toDraft` with a case in `SuggestionTest`. Never add INTERNET for this; Jugglr reads llmr on the phone.
+- Jugglr must be signed with the same key as llmr (`keystore.properties`, used by debug and release builds) or it loses the signature permission. Installing over a build signed with another key fails; uninstalling deletes the tasks, so export first.

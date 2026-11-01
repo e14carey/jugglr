@@ -33,6 +33,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE mode = :mode ORDER BY sortOrder, id LIMIT :limit")
     suspend fun inMode(mode: Mode, limit: Int): List<Task>
 
+    @Query("SELECT * FROM tasks WHERE sourceRef = :ref LIMIT 1")
+    suspend fun bySourceRef(ref: String): Task?
+
     @Query("SELECT MAX(sortOrder) FROM tasks WHERE mode = :mode")
     suspend fun maxOrder(mode: Mode): Long?
 
@@ -57,9 +60,12 @@ interface TaskDao {
 
 @Database(
     entities = [Task::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)], // 2: Task.alarmAt
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2), // 2: Task.alarmAt
+        AutoMigration(from = 2, to = 3), // 3: Task.sourceRef (llmr mail suggestions)
+    ],
 )
 abstract class JugglrDb : RoomDatabase() {
     abstract fun taskDao(): TaskDao
