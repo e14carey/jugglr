@@ -92,6 +92,21 @@ class CommandParserTest {
         assertEquals(Command.SetDue("call mom", now.withHour(17).withMinute(0), true), d)
     }
 
+    @Test fun calendarEvents() {
+        assertEquals(
+            Command.AddEvent("Dentist", now.plusDays(1).withHour(15).withMinute(0)),
+            parse("calendar dentist at three pm tomorrow"),
+        )
+        assertEquals(
+            Command.AddEvent("Haircut", now.withHour(16).withMinute(0)),
+            parse("schedule haircut at four pm"),
+        )
+        assertEquals(Command.Add("Book flights", Mode.CALENDAR), parse("calendar book flights"))
+        assertEquals(Command.Add("Party", Mode.CALENDAR), parse("add party to calendar"))
+        assertEquals(Command.Move("dentist", Mode.CALENDAR), parse("move dentist to calendar"))
+        assertEquals(Command.Move("dentist", Mode.CALENDAR), parse("put the dentist in the calendar"))
+    }
+
     @Test fun alarms() {
         assertEquals(
             Command.SetAlarm("laundry", now.plusDays(1).withHour(7).withMinute(0)),

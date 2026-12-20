@@ -33,6 +33,13 @@ class JugglrApp : Application() {
                 graph.settings.mailTitlesFixed = true
             }
         }
+        // One-off (November 2026): future alarms move from Waiting On to the new Calendar list.
+        if (!graph.settings.waitingAlarmsMoved) {
+            CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+                graph.repository.moveWaitingAlarmsToCalendar()
+                graph.settings.waitingAlarmsMoved = true
+            }
+        }
     }
 }
 
@@ -63,6 +70,10 @@ class Settings(context: Context) {
     var mailTitlesFixed: Boolean
         get() = prefs.getBoolean("mail_titles_fixed", false)
         set(value) = prefs.edit().putBoolean("mail_titles_fixed", value).apply()
+
+    var waitingAlarmsMoved: Boolean
+        get() = prefs.getBoolean("waiting_alarms_moved", false)
+        set(value) = prefs.edit().putBoolean("waiting_alarms_moved", value).apply()
 
     var exportRecipient: String
         get() = prefs.getString("export_recipient", "").orEmpty()

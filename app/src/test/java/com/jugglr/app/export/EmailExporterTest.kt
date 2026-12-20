@@ -20,6 +20,9 @@ class EmailExporterTest {
             Task(id = 2, title = "Stretch", mode = Mode.NOW, sortOrder = 1),
             Task(id = 5, title = "Call the dentist", mode = Mode.INBOX),
             Task(id = 3, title = "Passport renewal", mode = Mode.WAITING, waitingSince = ms(20, 8)),
+            Task(id = 6, title = "Haircut", mode = Mode.CALENDAR, sortOrder = 1, dueAt = ms(28, 16)),
+            Task(id = 7, title = "Dentist", mode = Mode.CALENDAR, sortOrder = 2, dueAt = ms(27, 15), alarmAt = ms(27, 15)),
+            Task(id = 8, title = "Book flights", mode = Mode.CALENDAR, sortOrder = 0),
             Task(id = 4, title = "Make coffee", mode = Mode.DONE, timeLimitMinutes = 10,
                 totalSpentMs = 12 * 60_000, completedAt = ms(25, 8)),
         )
@@ -40,6 +43,11 @@ class EmailExporterTest {
 
             SOMEDAY (0)
               —
+
+            CALENDAR (3)
+              1. Dentist  [Tue Oct 27 15:00, alarm Tue Oct 27 15:00]
+              2. Haircut  [Wed Oct 28 16:00]
+              3. Book flights
 
             DONE (1)
               1. Make coffee  [10 min, 12 min spent, done Oct 25]

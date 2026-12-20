@@ -9,10 +9,12 @@ enum class Mode(val label: String) {
     NOW("Now"),
     WAITING("Waiting On"),
     SOMEDAY("Someday"),
+    // Dated events: dueAt is the event time, alarmAt an optional ring time (cleared once dismissed).
+    CALENDAR("Calendar"),
     DONE("Done");
 
     companion object {
-        val active = listOf(INBOX, NOW, WAITING, SOMEDAY)
+        val active = listOf(INBOX, NOW, WAITING, SOMEDAY, CALENDAR)
     }
 }
 

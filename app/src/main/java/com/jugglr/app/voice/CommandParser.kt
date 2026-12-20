@@ -6,6 +6,8 @@ import java.time.format.DateTimeFormatter
 
 sealed interface Command {
     data class Add(val title: String, val mode: Mode, val minutes: Int? = null) : Command
+    /** A Calendar entry at [at], with an alarm at the same time. */
+    data class AddEvent(val title: String, val at: ZonedDateTime) : Command
     data class Move(val target: String, val mode: Mode) : Command
     data class Reorder(val target: String, val toTop: Boolean) : Command
     data class StartTimer(val target: String?) : Command
@@ -25,6 +27,7 @@ fun Command.describe(): String {
     val due = DateTimeFormatter.ofPattern("EEE MMM d, h:mm a")
     return when (this) {
         is Command.Add -> "Add “$title” to ${mode.label}" + (minutes?.let { " · ${minutesLabel(it)}" } ?: "")
+        is Command.AddEvent -> "Calendar: “$title” " + at.format(due) + " (alarm)"
         is Command.Move -> "Move “$target” to ${mode.label}"
         is Command.Reorder -> "Move “$target” to the ${if (toTop) "top" else "bottom"}"
         is Command.StartTimer -> if (target == null) "Start the timer" else "Start timer for “$target”"
@@ -52,7 +55,7 @@ fun minutesLabel(minutes: Int): String = when {
  */
 class CommandParser(private val now: () -> ZonedDateTime = { ZonedDateTime.now() }) {
 
-    private val modeWords = "inbox|now|waiting on|waiting for|waiting|wait|some day|someday|later|done|finished"
+    private val modeWords = "inbox|now|waiting on|waiting for|waiting|wait|some day|someday|later|calendar|done|finished"
 
     fun parse(text: String): Command {
         val s = Spoken.normalize(text)
@@ -60,6 +63,17 @@ class CommandParser(private val now: () -> ZonedDateTime = { ZonedDateTime.now()
 
         if (Regex("^(export|email|send)( (the |my )?(lists?|tasks?|everything|all))?( by email)?$").matches(s)) {
             return Command.Export
+        }
+
+        // "calendar dentist at three pm tomorrow", "schedule haircut friday at nine"
+        Regex("^(calendar|schedule)( list)?( an?| the)?( event)? (.+)$").matchEntire(s)?.let { m ->
+            val tokens = Spoken.tokens(m.groupValues[5])
+            Spoken.trailingWhen(tokens, now())?.let { (rest, at) ->
+                if (rest.isNotEmpty()) {
+                    return Command.AddEvent(rest.joinToString(" ").replaceFirstChar { it.uppercase() }, at)
+                }
+            }
+            return addCommand(m.groupValues[5], Mode.CALENDAR)
         }
 
         // "now make breakfast", "someday learn piano", "waiting on the plumber", "inbox call bob"
@@ -151,6 +165,7 @@ class CommandParser(private val now: () -> ZonedDateTime = { ZonedDateTime.now()
         "now" -> Mode.NOW
         "waiting on", "waiting for", "waiting", "wait" -> Mode.WAITING
         "some day", "someday", "later" -> Mode.SOMEDAY
+        "calendar" -> Mode.CALENDAR
         else -> Mode.DONE
     }
 

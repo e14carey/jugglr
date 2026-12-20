@@ -28,10 +28,16 @@ class MailSuggestions(context: Context) {
                 trySend(read())
             }
         }
-        // Registering needs no permission, and works even before llmr is installed.
-        resolver.registerContentObserver(MailContract.PENDING_URI, true, observer)
-        trySend(read())
-        awaitClose { resolver.unregisterContentObserver(observer) }
+        // Android 17 refuses to observe an authority no installed app provides: without llmr, the
+        // strip stays hidden (until the next app start after llmr is installed).
+        val observing = try {
+            resolver.registerContentObserver(MailContract.PENDING_URI, true, observer)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+        trySend(if (observing) read() else emptyList())
+        awaitClose { if (observing) resolver.unregisterContentObserver(observer) }
     }.flowOn(Dispatchers.IO)
 
     suspend fun accept(messageId: String): Boolean = mark(MailContract.METHOD_ACCEPT, messageId)

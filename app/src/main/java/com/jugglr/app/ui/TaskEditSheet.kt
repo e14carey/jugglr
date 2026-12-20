@@ -22,9 +22,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,12 +89,10 @@ fun TaskEditSheet(
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                Mode.active.forEachIndexed { i, m ->
-                    SegmentedButton(
-                        selected = mode == m, onClick = { mode = m },
-                        shape = SegmentedButtonDefaults.itemShape(i, Mode.active.size),
-                    ) { Text(m.shortLabel, maxLines = 1) }
+            // Chips wrap, so all five list names fit on a phone (a segmented row truncated them).
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Mode.active.forEach { m ->
+                    FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(m.shortLabel) })
                 }
             }
 
@@ -125,8 +120,8 @@ fun TaskEditSheet(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Due", style = MaterialTheme.typography.labelLarge)
-                    Text(dueAt?.let { formatWhen(it) } ?: "No due date", style = MaterialTheme.typography.bodyMedium)
+                    Text(if (mode == Mode.CALENDAR) "When" else "Due", style = MaterialTheme.typography.labelLarge)
+                    Text(dueAt?.let { formatWhen(it) } ?: if (mode == Mode.CALENDAR) "No date" else "No due date", style = MaterialTheme.typography.bodyMedium)
                 }
                 TextButton(onClick = { pickingDate = Picking.DUE }) { Text(if (dueAt == null) "Set" else "Change") }
                 if (dueAt != null) TextButton(onClick = { dueAt = null; remind = false }) { Text("Clear") }
@@ -138,7 +133,15 @@ fun TaskEditSheet(
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Waiting On is for tasks blocked on someone else; dated events with alarms go in Calendar.
+            if (mode == Mode.WAITING) {
+                Text(
+                    if (alarmAt != null) "Waiting tasks don't ring: the alarm is removed when you save. Use Calendar for events."
+                    else "Need an alarm? Put dated events in Calendar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (alarmAt != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Alarm", style = MaterialTheme.typography.labelLarge)
                     Text(alarmAt?.let { formatWhen(it) } ?: "No alarm", style = MaterialTheme.typography.bodyMedium)
@@ -146,7 +149,7 @@ fun TaskEditSheet(
                 TextButton(onClick = { pickingDate = Picking.ALARM }) { Text(if (alarmAt == null) "Set" else "Change") }
                 if (alarmAt != null) TextButton(onClick = { alarmAt = null }) { Text("Clear") }
             }
-            alarmAt?.takeIf { it <= System.currentTimeMillis() }?.let {
+            alarmAt?.takeIf { mode != Mode.WAITING && it <= System.currentTimeMillis() }?.let {
                 Text("That time has passed, so the alarm won't ring.", color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall)
             }
@@ -178,7 +181,7 @@ fun TaskEditSheet(
                                 title = title.trim(), notes = notes.trim(), mode = mode,
                                 timeLimitMinutes = minutes, dueAt = dueAt,
                                 reminderAt = if (remind) dueAt else null,
-                                alarmAt = alarmAt,
+                                alarmAt = alarmAt.takeIf { mode != Mode.WAITING },
                             ),
                         )
                     },
@@ -215,7 +218,13 @@ fun TaskEditSheet(
             confirmButton = {
                 TextButton(onClick = {
                     val at = date.atTime(state.hour, state.minute).atZone(zone).toInstant().toEpochMilli()
-                    if (target == Picking.DUE) dueAt = at else alarmAt = at
+                    if (target == Picking.DUE) {
+                        // A Calendar event rings at its time unless an alarm is already set.
+                        if (mode == Mode.CALENDAR && alarmAt == null) alarmAt = at
+                        dueAt = at
+                    } else {
+                        alarmAt = at
+                    }
                     pickingTime = null
                 }) { Text("OK") }
             },

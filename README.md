@@ -2,15 +2,16 @@
 
 I have been playing around with various LLMs and wanted an Android application that can help manage my to-do lists and schedules... Basically a voice activated google calendar.  I use it daily for keeping track of things big and small.
 
-Jugglr is a personal, fully offline task juggler for Android 17 (GrapheneOS). Tasks live in four lists and move between them freely:
+Jugglr is a personal, fully offline task juggler for Android 17 (GrapheneOS). Tasks live in five lists and move between them freely:
 
 - **Inbox**: where new tasks land until you sort them.
 - **Now**: things you can do in under an hour.
-- **Waiting On**: blocked on something external. It shows how long you've been waiting.
+- **Waiting On**: waiting for someone else to act. It shows how long you've been waiting. Waiting tasks don't take alarms; dated events go in Calendar.
+- **Calendar**: dated events with alarms. It shows the next 3 upcoming events as text, a month calendar with a dot on each day that has events, and a quick-add card (title, notes, time, alarm switch) for the selected day.
 - **Someday**: longer-term projects and ideas.
 - **Done**: checked-off tasks with the time you spent on them. Clear them by hand.
 
-Tasks can have a time limit with a Start/Pause countdown timer, a due date with an optional reminder, an alarm, notes, and a manual order (drag the handle). Swipe a task left or right to move it to the neighbouring list. The envelope button emails all five lists through your mail app.
+Tasks can have a time limit with a Start/Pause countdown timer, a due date with an optional reminder, an alarm, notes, and a manual order (drag the handle). Swipe a task left or right to move it to the neighbouring list. The envelope button emails all the lists through your mail app.
 
 Speech recognition runs on the phone with [Vosk](https://alphacephei.com/vosk/) and its small English model, which is bundled in the APK. The app has **no INTERNET permission**, and nothing leaves the phone except an email you choose to send.
 
@@ -22,9 +23,10 @@ Tap the mic (in the app or on the home-screen widget) and speak. Jugglr listens 
 |---|---|
 | “Now make breakfast for twenty minutes” | Add to Now, with a 20 min limit |
 | “Waiting on the plumber's quote” · “Someday learn piano” | Add to Waiting On / Someday |
+| “Calendar dentist at three pm tomorrow” · “Schedule haircut Friday at nine” | Add a Calendar event with an alarm at that time |
 | “Add call bob” · “Inbox call the dentist” | Add to Inbox |
 | “Add fix the fence to someday” | Add to a named list |
-| “Move breakfast to waiting” · “Move taxes to inbox” | Move between lists |
+| “Move breakfast to waiting” · “Move dentist to calendar” | Move between lists |
 | “Move laundry to the top” | Reorder |
 | “Start breakfast” · “Pause” · “Stop timer” | Timer |
 | “Done breakfast” · “Mark laundry as done” | Complete |
@@ -41,9 +43,15 @@ Task names are fuzzy-matched, so “breakfast” finds “Make breakfast”. If 
 
 **Start** counts down from the task's time limit. It counts up if the task has no limit. The running timer shows as a notification with a live countdown and Pause/Done buttons. An exact alarm fires a “Time's up” alert when the limit runs out, even with the app closed. After that the timer keeps counting overtime. Only one timer runs at a time. Time spent is added up on the task and included in the email export.
 
+## Calendar
+
+A Calendar event's time is its date (the editor calls it **When**). The alarm is separate and defaults to the same time, so the event stays on the calendar after the alarm is dismissed. Tap a day to see its events and add one; tap the month name to jump back to today. Events without a date are listed under **No date**.
+
+<img src="docs/calendar.png" alt="Calendar tab: Next up card listing the next three events, a December month grid with dots on days that have events, and the quick-add card for the selected day" width="300">
+
 ## Alarms
 
-Any task in Inbox, Now, Waiting On or Someday can have an alarm. Set it with **Alarm → Set** in the task editor, or by voice. It is separate from the due date. A reminder is a single notification; an alarm keeps ringing until you stop it. It plays your phone's alarm sound on the alarm volume, vibrates, and shows a full-screen Snooze / Dismiss page over the lock screen. If the phone is in use, it shows a heads-up notification with the same buttons instead. Snooze rings again in 10 minutes, and Dismiss clears the alarm. An alarm that nobody answers stops after 10 minutes. Completing or deleting the task cancels its alarm. Alarms appear in the status bar like clock alarms and survive a restart.
+Any task in Inbox, Now, Someday or Calendar can have an alarm. Waiting On tasks can't: moving a task there clears its alarm (Undo puts it back), and setting an alarm on a waiting task by voice moves it to Calendar. When this version was first installed, waiting tasks with a future alarm were moved to Calendar. Set it with **Alarm → Set** in the task editor, or by voice. It is separate from the due date. A reminder is a single notification; an alarm keeps ringing until you stop it. It plays your phone's alarm sound on the alarm volume, vibrates, and shows a full-screen Snooze / Dismiss page over the lock screen. If the phone is in use, it shows a heads-up notification with the same buttons instead. Snooze rings again in 10 minutes, and Dismiss clears the alarm. An alarm that nobody answers stops after 10 minutes. Completing or deleting the task cancels its alarm. Alarms appear in the status bar like clock alarms and survive a restart.
 
 ## Requirements
 

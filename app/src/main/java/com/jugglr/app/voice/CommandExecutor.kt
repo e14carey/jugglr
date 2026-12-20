@@ -25,6 +25,15 @@ class CommandExecutor(private val repo: TaskRepository) {
                 Outcome.Done("Added “${task.title}” to ${task.mode.label}", undo)
             }
         }
+        is Command.AddEvent -> {
+            if (command.title.isBlank()) {
+                Outcome.Failed("What should the event be called?")
+            } else {
+                val at = command.at.toInstant().toEpochMilli()
+                val (task, undo) = repo.add(command.title, Mode.CALENDAR, dueAt = at, alarmAt = at)
+                Outcome.Done(command.copy(title = task.title).describe(), undo)
+            }
+        }
         Command.Export -> Outcome.Export
         is Command.Unknown -> Outcome.Unrecognized(command.text)
         is Command.PauseTimer -> if (command.target == null) {

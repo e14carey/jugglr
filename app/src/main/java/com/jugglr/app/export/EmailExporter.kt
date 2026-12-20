@@ -25,7 +25,12 @@ object EmailExporter {
         appendLine(subject(now, zone))
         for (mode in Mode.entries) {
             val list = tasks.filter { it.mode == mode }.let { l ->
-                if (mode == Mode.DONE) l.sortedByDescending { it.completedAt ?: 0 } else l.sortedBy { it.sortOrder }
+                when (mode) {
+                    Mode.DONE -> l.sortedByDescending { it.completedAt ?: 0 }
+                    // Soonest first; undated entries last.
+                    Mode.CALENDAR -> l.sortedWith(compareBy(nullsLast()) { it.dueAt })
+                    else -> l.sortedBy { it.sortOrder }
+                }
             }
             appendLine()
             appendLine("${mode.label.uppercase()} (${list.size})")
@@ -35,7 +40,7 @@ object EmailExporter {
                     task.timeLimitMinutes?.let { add(minutesLabel(it)) }
                     val spent = task.spentMs(now) / 60_000
                     if (spent > 0) add("$spent min spent")
-                    task.dueAt?.let { add("due ${at(it, due)}" + if (task.reminderAt != null) " (reminder)" else "") }
+                    task.dueAt?.let { add((if (mode == Mode.CALENDAR) "" else "due ") + at(it, due) + if (task.reminderAt != null) " (reminder)" else "") }
                     task.alarmAt?.takeIf { mode != Mode.DONE }?.let { add("alarm ${at(it, due)}") }
                     task.waitingSince?.takeIf { mode == Mode.WAITING }?.let { add("waiting since ${at(it, day)}") }
                     task.completedAt?.takeIf { mode == Mode.DONE }?.let { add("done ${at(it, day)}") }

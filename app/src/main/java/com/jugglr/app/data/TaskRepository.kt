@@ -52,7 +52,7 @@ class TaskRepository(
             timeLimitMinutes = minutes,
             dueAt = dueAt,
             reminderAt = reminderAt,
-            alarmAt = alarmAt,
+            alarmAt = alarmAt.takeIf { mode != Mode.WAITING },
             waitingSince = if (mode == Mode.WAITING) now else null,
             createdAt = now,
             completedAt = if (mode == Mode.DONE) now else null,
@@ -137,8 +137,28 @@ class TaskRepository(
             listOf(before.single().copy(dueAt = dueAt, reminderAt = if (remind) dueAt else null))
         }
 
-    suspend fun setAlarm(id: Long, alarmAt: Long?): UndoToken = mutate(listOf(id)) { _, before ->
-        listOf(before.single().copy(alarmAt = alarmAt))
+    /**
+     * Waiting On is for tasks blocked on someone else and never holds an alarm: setting one on a
+     * waiting task moves it to Calendar, with the alarm time as its event time if it has none.
+     */
+    suspend fun setAlarm(id: Long, alarmAt: Long?): UndoToken = mutate(listOf(id)) { now, before ->
+        val task = before.single()
+        if (alarmAt != null && task.mode == Mode.WAITING) {
+            listOf(transition(task, Mode.CALENDAR, now).copy(alarmAt = alarmAt, dueAt = task.dueAt ?: alarmAt))
+        } else {
+            listOf(task.copy(alarmAt = alarmAt))
+        }
+    }
+
+    /** One-off: moves waiting tasks with a future alarm to Calendar. Returns how many moved. */
+    suspend fun moveWaitingAlarmsToCalendar(): Int = lock.withLock {
+        val now = clock()
+        val before = dao.all().filter { it.mode == Mode.WAITING && (it.alarmAt ?: 0) > now }
+        val changed = before.map { t ->
+            transition(t, Mode.CALENDAR, now).copy(alarmAt = t.alarmAt, dueAt = t.dueAt ?: t.alarmAt)
+        }
+        if (changed.isNotEmpty()) commit(before, changed)
+        changed.size
     }
 
     suspend fun delete(id: Long): UndoToken = remove { listOfNotNull(dao.get(id)) }
@@ -183,6 +203,8 @@ class TaskRepository(
             sortOrder = (dao.maxOrder(mode) ?: 0) + 1,
             waitingSince = if (mode == Mode.WAITING) now else null,
             completedAt = if (mode == Mode.DONE) now else null,
+            // Waiting On never holds an alarm; undo restores it from the snapshot.
+            alarmAt = if (mode == Mode.WAITING) null else stopped.alarmAt,
         )
     }
 }

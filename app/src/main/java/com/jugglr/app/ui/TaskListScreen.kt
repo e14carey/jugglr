@@ -91,6 +91,7 @@ interface ListActions {
     fun export()
     fun openSettings()
     fun move(task: Task, mode: Mode)
+    fun addCalendar(title: String, notes: String, at: Long, alarm: Boolean)
     fun toggleDone(task: Task)
     fun toggleTimer(task: Task)
     fun toEdge(task: Task, top: Boolean)
@@ -154,7 +155,11 @@ fun TaskListScreen(
             if (tab == Mode.INBOX) {
                 MailStrip(suggestions, actions::addSuggestion, actions::dismissSuggestion, actions::openInGmail)
             }
-            TaskList(tab, tasks[tab].orEmpty(), actions)
+            if (tab == Mode.CALENDAR) {
+                CalendarScreen(tasks[Mode.CALENDAR].orEmpty(), actions)
+            } else {
+                TaskList(tab, tasks[tab].orEmpty(), actions)
+            }
         }
     }
 }
@@ -267,7 +272,7 @@ private fun SwipeRow(task: Task, actions: ListActions, content: @Composable () -
 
 @OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun TaskRow(task: Task, actions: ListActions, dragging: Boolean, handle: Modifier?) {
+internal fun TaskRow(task: Task, actions: ListActions, dragging: Boolean, handle: Modifier?) {
     val now by produceState(System.currentTimeMillis(), task.isRunning, task.totalSpentMs) {
         value = System.currentTimeMillis()
         while (task.isRunning) {
@@ -329,7 +334,12 @@ private fun rowChips(task: Task, now: Long): List<Pair<String, Boolean>> = build
     if (!task.isRunning) task.timeLimitMinutes?.let { add(minutesLabel(it) to false) }
     val spent = task.spentMs(now)
     if (!task.isRunning && spent >= 60_000) add("${spent / 60_000} min spent" to false)
-    task.dueAt?.let { add("due ${formatWhen(it, now)}" to (it < now && task.mode != Mode.DONE)) }
+    if (task.mode == Mode.CALENDAR) {
+        // The event time; a past event isn't overdue.
+        task.dueAt?.let { add(formatWhen(it, now) to false) }
+    } else {
+        task.dueAt?.let { add("due ${formatWhen(it, now)}" to (it < now && task.mode != Mode.DONE)) }
+    }
     task.alarmAt?.takeIf { it > now && task.mode != Mode.DONE }?.let { add("alarm ${formatWhen(it, now)}" to false) }
     if (task.mode == Mode.WAITING) task.waitingSince?.let { add("waiting ${formatAge(it, now)}" to false) }
     if (task.mode == Mode.DONE) task.completedAt?.let { add("done ${formatWhen(it, now)}" to false) }
@@ -380,8 +390,9 @@ private fun EmptyState(mode: Mode) {
     val (title, hint) = when (mode) {
         Mode.INBOX -> "Inbox is empty" to "New tasks land here until you sort them.\nTry the mic: “Add call the dentist”"
         Mode.NOW -> "Nothing to do right now" to "Things that take under an hour.\nTry the mic: “Now: make breakfast for twenty minutes”"
-        Mode.WAITING -> "Not waiting on anything" to "Tasks blocked on someone else.\nTry: “Waiting on the plumber's quote”"
+        Mode.WAITING -> "Not waiting on anything" to "Tasks waiting for someone else to act.\nTry: “Waiting on the plumber's quote”"
         Mode.SOMEDAY -> "No someday projects" to "Longer-term projects and ideas.\nTry: “Someday learn to juggle”"
+        Mode.CALENDAR -> "No events" to "Dated events with alarms.\nTry: “Calendar dentist at three pm tomorrow”"
         Mode.DONE -> "Nothing done yet" to "Checked-off tasks land here, with the time you spent."
     }
     Column(

@@ -108,6 +108,10 @@ private fun JugglrApp(viewModel: TaskViewModel) {
             override fun export() = viewModel.requestExport()
             override fun openSettings() = viewModel.openSettings(true)
             override fun move(task: Task, mode: Mode) = viewModel.move(task, mode)
+            override fun addCalendar(title: String, notes: String, at: Long, alarm: Boolean) {
+                if (alarm) askForNotifications()
+                viewModel.addCalendar(title, notes, at, alarm)
+            }
             override fun toggleDone(task: Task) = viewModel.toggleDone(task)
             override fun toggleTimer(task: Task) {
                 if (!task.isRunning) askForNotifications()

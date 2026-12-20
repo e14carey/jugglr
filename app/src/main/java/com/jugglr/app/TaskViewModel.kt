@@ -114,6 +114,15 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Quick add from the Calendar tab: an entry at [at], ringing then if [alarm] is on. */
+    fun addCalendar(title: String, notes: String, at: Long, alarm: Boolean) = act {
+        if (title.isBlank()) return@act null
+        val (added, undo) = repo.add(
+            title, Mode.CALENDAR, notes = notes.trim(), dueAt = at, alarmAt = if (alarm) at else null,
+        )
+        UiMessage("Added “${added.title}” to Calendar", undo)
+    }
+
     fun move(task: Task, mode: Mode) = act {
         val undo = if (mode == Mode.DONE) repo.complete(task.id) else repo.move(task.id, mode)
         UiMessage("Moved “${task.title}” to ${mode.label}", undo)
