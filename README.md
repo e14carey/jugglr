@@ -1,5 +1,7 @@
 # Jugglr
 
+I have been playing around with various LLMs and wanted an Android application that can help manage my to-do lists and schedules... Basically a voice activated google calendar.  I use it daily for keeping track of things big and small.
+
 Jugglr is a personal, fully offline task juggler for Android 17 (GrapheneOS). Tasks live in four lists and move between them freely:
 
 - **Inbox**: where new tasks land until you sort them.
